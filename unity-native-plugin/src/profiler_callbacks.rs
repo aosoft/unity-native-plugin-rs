@@ -71,7 +71,10 @@ pub struct ProfilerMarkerData(UnityProfilerMarkerData);
 
 impl ProfilerMarkerData {
     pub fn value(&self) -> ProfilerMarkerDataValue<'_> {
-        match unsafe { std::mem::transmute::<u8, ProfilerMarkerDataType>(self.0.type_) } {
+        let Some(ty) = ProfilerMarkerDataType::from(self.0.type_) else {
+            return ProfilerMarkerDataValue::None;
+        };
+        match ty {
             ProfilerMarkerDataType::None => ProfilerMarkerDataValue::None,
             ProfilerMarkerDataType::InstanceId => {
                 ProfilerMarkerDataValue::InstanceId(unsafe { *(self.0.ptr as *const i32) })
@@ -112,12 +115,16 @@ impl ProfilerMarkerData {
                 .map(|c| c.unwrap_or(std::char::REPLACEMENT_CHARACTER))
                 .collect(),
             ),
-            other => ProfilerMarkerDataValue::Unknown {
-                ty: other,
-                data: unsafe {
-                    std::slice::from_raw_parts(self.0.ptr as *const u8, self.0.size as usize)
-                },
-            },
+            ty => {
+                let data = if self.0.size == 0 {
+                    &[]
+                } else {
+                    unsafe {
+                        std::slice::from_raw_parts(self.0.ptr.cast::<u8>(), self.0.size as usize)
+                    }
+                };
+                ProfilerMarkerDataValue::Unknown { ty, data }
+            }
         }
     }
 }
@@ -446,5 +453,30 @@ impl UnityProfilerCallbacksV2Interface for UnityProfilerCallbacksV2 {
         unsafe {
             iface_fn!(self, UnregisterFlowEventCallback)(Some(flow_event_bridge), register.0);
         }
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn entity_id_marker_data_preserves_raw_bytes() {
+        let bytes = [0x12u8, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xde, 0xf0];
+        let marker = ProfilerMarkerData(UnityProfilerMarkerData {
+            type_: UnityProfilerMarkerDataType__kUnityProfilerMarkerDataTypeEntityId as u8,
+            reserved0: 0,
+            reserved1: 0,
+            size: bytes.len() as u32,
+            ptr: bytes.as_ptr().cast(),
+        });
+
+        assert!(matches!(
+            marker.value(),
+            ProfilerMarkerDataValue::Unknown {
+                ty: ProfilerMarkerDataType::EntityId,
+                data,
+            } if data == bytes
+        ));
     }
 }

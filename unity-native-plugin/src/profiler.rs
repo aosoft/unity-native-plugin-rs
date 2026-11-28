@@ -141,7 +141,7 @@ impl ProfilerMarkerDesc {
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub enum ProfilerMarkerDataType {
     None = UnityProfilerMarkerDataType__kUnityProfilerMarkerDataTypeNone as u8,
-    InstanceId = UnityProfilerMarkerDataType__kUnityProfilerMarkerDataTypeInstanceId as u8,
+    InstanceId = UnityProfilerMarkerDataType__kUnityProfilerMarkerDataTypeInstanceId_V1 as u8,
     Int32 = UnityProfilerMarkerDataType__kUnityProfilerMarkerDataTypeInt32 as u8,
     UInt32 = UnityProfilerMarkerDataType__kUnityProfilerMarkerDataTypeUInt32 as u8,
     Int64 = UnityProfilerMarkerDataType__kUnityProfilerMarkerDataTypeInt64 as u8,
@@ -152,16 +152,28 @@ pub enum ProfilerMarkerDataType {
     String16 = UnityProfilerMarkerDataType__kUnityProfilerMarkerDataTypeString16 as u8,
     Blob8 = UnityProfilerMarkerDataType__kUnityProfilerMarkerDataTypeBlob8 as u8,
     GfxResourceId = UnityProfilerMarkerDataType__kUnityProfilerMarkerDataTypeGfxResourceId as u8,
+    EntityId = UnityProfilerMarkerDataType__kUnityProfilerMarkerDataTypeEntityId as u8,
 }
 
 impl ProfilerMarkerDataType {
-    #[allow(unused)]
     pub(crate) fn from(value: u8) -> Option<Self> {
-        if value <= ProfilerMarkerDataType::Blob8 as u8 {
-            Some(unsafe { std::mem::transmute::<u8, ProfilerMarkerDataType>(value) })
-        } else {
-            None
-        }
+        [
+            Self::None,
+            Self::InstanceId,
+            Self::Int32,
+            Self::UInt32,
+            Self::Int64,
+            Self::UInt64,
+            Self::Float,
+            Self::Double,
+            Self::String,
+            Self::String16,
+            Self::Blob8,
+            Self::GfxResourceId,
+            Self::EntityId,
+        ]
+        .into_iter()
+        .find(|ty| *ty as u8 == value)
     }
 }
 
