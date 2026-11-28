@@ -1,22 +1,16 @@
 [package]
 name = "unity-native-plugin-sys"
-version = "0.9.0"
-authors = ["Yasuhiro Taniuchi"]
-edition = "2024"
-license = "MIT"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
 description = "unity-native-plugin-sys"
-homepage = "https://github.com/aosoft/unity-native-plugin-rs"
-repository = "https://github.com/aosoft/unity-native-plugin-rs"
+homepage.workspace = true
+repository.workspace = true
 readme = "README.md"
-categories = ["api-bindings", "game-engines"]
-keywords = ["unity", "ffi"]
-include = [
-    "**/*.rs",
-    "Cargo.toml",
-    "../LICENSE",
-    "../LICENSE_UnityNativePluginAPI.md",
-    "../LICENSE_VulkanHeaders.md"
-]
+categories.workspace = true
+keywords.workspace = true
+include.workspace = true
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
