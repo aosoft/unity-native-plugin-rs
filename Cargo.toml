@@ -8,3 +8,37 @@ members = [
 ]
 resolver = "3"
 
+[workspace.package]
+version = "0.10.0"
+authors = ["Yasuhiro Taniuchi"]
+edition = "2024"
+license = "MIT"
+homepage = "https://github.com/aosoft/unity-native-plugin-rs"
+repository = "https://github.com/aosoft/unity-native-plugin-rs"
+categories = ["api-bindings", "game-engines"]
+keywords = ["unity", "ffi"]
+include = [
+    "**/*.rs",
+    "Cargo.toml",
+    "../LICENSE",
+    "../LICENSE_UnityNativePluginAPI.md",
+    "../LICENSE_VulkanHeaders.md",
+]
+publish = false
+
+[workspace.dependencies]
+ash = "0.38.0"
+env_logger = "0.8"
+flume = "0.10"
+log = "0.4"
+objc2 = "0.6.3"
+objc2-foundation = "0.3.2"
+objc2-metal = "0.3.2"
+raw-window-handle = "0.6"
+unity-native-plugin = { version = "0.10.0", path = "unity-native-plugin" }
+unity-native-plugin-sys = { version = "0.10.0", path = "unity-native-plugin-sys" }
+unity-native-plugin-tester = { version = "0.10.0", path = "unity-native-plugin-tester" }
+winapi = "0.3.9"
+winit = "0.30"
+wio = "0.2.2"
+

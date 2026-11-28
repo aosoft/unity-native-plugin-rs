@@ -1,22 +1,16 @@
 [package]
 name = "unity-native-plugin"
-version = "0.9.0"
-authors = ["Yasuhiro Taniuchi"]
-license = "MIT"
+version.workspace = true
+authors.workspace = true
+license.workspace = true
 description = "Unity Native Plugin API for Rust"
-homepage = "https://github.com/aosoft/unity-native-plugin-rs"
-repository = "https://github.com/aosoft/unity-native-plugin-rs"
+homepage.workspace = true
+repository.workspace = true
 readme = "../README.md"
-categories = ["api-bindings", "game-engines"]
+categories.workspace = true
 keywords = ["unity"]
-edition = "2024"
-include = [
-    "**/*.rs",
-    "Cargo.toml",
-    "../LICENSE",
-    "../LICENSE_UnityNativePluginAPI.md",
-    "../LICENSE_VulkanHeaders.md"
-]
+edition.workspace = true
+include.workspace = true
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -29,10 +23,10 @@ vulkan = ["dep:ash", "unity-native-plugin-sys/vulkan"]
 profiler = []
 
 [dependencies]
-ash = { version = "0.38.0", optional = true }
-unity-native-plugin-sys = { version = "0.9.0", path = "../unity-native-plugin-sys" }
+ash = { workspace = true, optional = true }
+unity-native-plugin-sys.workspace = true
 
 [target.'cfg(target_vendor = "apple")'.dependencies]
-objc2 = { version = "0.6.3", optional = true }
-objc2-foundation = { version = "0.3.2", optional = true }
-objc2-metal = { version = "0.3.2", optional = true }
+objc2 = { workspace = true, optional = true }
+objc2-foundation = { workspace = true, optional = true }
+objc2-metal = { workspace = true, optional = true }
