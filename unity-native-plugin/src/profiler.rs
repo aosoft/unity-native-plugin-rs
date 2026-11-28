@@ -208,17 +208,15 @@ pub struct ProfilerMarkerData<'a> {
 
 impl ProfilerMarkerData<'_> {
     pub fn new<'a>(data_type: ProfilerMarkerDataType, data: &'a [u8]) -> ProfilerMarkerData<'a> {
-        unsafe {
-            ProfilerMarkerData {
-                native: UnityProfilerMarkerData {
-                    type_: data_type as UnityProfilerMarkerDataType,
-                    reserved0: 0,
-                    reserved1: 0,
-                    size: data.len() as u32,
-                    ptr: &*(data.as_ptr() as *const ::std::os::raw::c_void),
-                },
-                data_ref: data,
-            }
+        ProfilerMarkerData {
+            native: UnityProfilerMarkerData {
+                type_: data_type as UnityProfilerMarkerDataType,
+                reserved0: 0,
+                reserved1: 0,
+                size: data.len() as u32,
+                ptr: data.as_ptr().cast(),
+            },
+            data_ref: data,
         }
     }
 
@@ -311,12 +309,24 @@ macro_rules! impl_profiler {
                 event_type: ProfilerMarkerEventType,
                 event_data: &[ProfilerMarkerData],
             ) {
+                let buffer;
+                let native_data: &[UnityProfilerMarkerData] = match event_data {
+                    [] => &[],
+                    [data] => std::slice::from_ref(&data.native),
+                    _ => {
+                        buffer = event_data
+                            .iter()
+                            .map(|data| data.native)
+                            .collect::<Vec<_>>();
+                        &buffer
+                    }
+                };
                 unsafe {
                     self.interface().EmitEvent.expect("EmitEvent")(
                         marker_desc.native,
                         event_type as UnityProfilerMarkerEventType,
-                        event_data.len() as u16,
-                        event_data.as_ptr() as *const _,
+                        native_data.len() as u16,
+                        native_data.as_ptr(),
                     );
                 }
             }
@@ -572,6 +582,59 @@ impl UnityProfilerV2Interface for UnityProfilerV2 {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn emit_event_passes_contiguous_native_metadata() {
+        use std::cell::RefCell;
+
+        thread_local! {
+            static CAPTURED_DATA: RefCell<Option<Vec<UnityProfilerMarkerData>>> = const {
+                RefCell::new(None)
+            };
+        }
+
+        unsafe extern "system" fn capture_event(
+            _marker: *const UnityProfilerMarkerDesc,
+            _event_type: UnityProfilerMarkerEventType,
+            count: u16,
+            data: *const UnityProfilerMarkerData,
+        ) {
+            let data = if count == 0 {
+                &[]
+            } else {
+                unsafe { std::slice::from_raw_parts(data, usize::from(count)) }
+            };
+            CAPTURED_DATA.set(Some(data.to_vec()));
+        }
+
+        let interface = unity_native_plugin_sys::IUnityProfiler {
+            EmitEvent: Some(capture_event),
+            ..Default::default()
+        };
+        let profiler = UnityProfiler::new(std::ptr::from_ref(&interface).cast());
+        let marker = ProfilerMarkerDesc {
+            native: std::ptr::null(),
+        };
+        let int_bytes = 42i32.to_ne_bytes();
+        let id_bytes = 0x1234_5678_9abc_def0u64.to_ne_bytes();
+        let metadata = [
+            ProfilerMarkerData::new(ProfilerMarkerDataType::Int32, &int_bytes),
+            ProfilerMarkerData::new(ProfilerMarkerDataType::EntityId, &id_bytes),
+        ];
+
+        for count in 0..=metadata.len() {
+            let event_data = &metadata[..count];
+            profiler.emit_event(&marker, ProfilerMarkerEventType::Single, event_data);
+            let captured = CAPTURED_DATA.take().expect("EmitEvent was called");
+
+            assert_eq!(captured.len(), event_data.len());
+            for (native, data) in captured.iter().zip(event_data) {
+                assert_eq!(native.type_, data.data_type() as u8);
+                assert_eq!(native.size as usize, data.data().len());
+                assert_eq!(native.ptr, data.data().as_ptr().cast());
+            }
+        }
+    }
 
     #[test]
     fn flags_test() {
